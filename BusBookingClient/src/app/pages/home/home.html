@@ -1,0 +1,169 @@
+<section class="hero">
+  <div class="container hero-inner">
+    @if (accessDenied()) {
+      <div class="alert alert-warning hero-alert">
+        <span>Admin access is required to view that page. You have been redirected to the home page.</span>
+      </div>
+    }
+
+    <div class="hero-copy">
+      <span class="hero-pill">Fast &bull; Reliable &bull; Live Seat Selection</span>
+      <h1>Book your next bus journey with confidence</h1>
+      <p>
+        Browse upcoming routes, compare operators and fares, pick your preferred seats, and manage
+        every booking from one clean workspace.
+      </p>
+    </div>
+
+    <form class="search-card" [formGroup]="searchForm" (ngSubmit)="onSearch()" novalidate>
+      <div class="search-grid">
+        <div class="form-group">
+          <label class="form-label" for="home-source">From</label>
+          <input
+            id="home-source"
+            type="text"
+            class="form-control"
+            formControlName="source"
+            placeholder="e.g., Chennai"
+            [class.is-invalid]="searchForm.controls.source.touched && searchForm.controls.source.invalid"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="home-destination">To</label>
+          <input
+            id="home-destination"
+            type="text"
+            class="form-control"
+            formControlName="destination"
+            placeholder="e.g., Bengaluru"
+            [class.is-invalid]="searchForm.controls.destination.touched && searchForm.controls.destination.invalid"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="home-date">Travel Date</label>
+          <input
+            id="home-date"
+            type="date"
+            class="form-control"
+            formControlName="travelDate"
+            [min]="minDate"
+            [class.is-invalid]="searchForm.controls.travelDate.touched && searchForm.controls.travelDate.invalid"
+          />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg search-btn">Search Trips</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="container section-pad">
+  <div class="section-head">
+    <div>
+      <h2>Upcoming Trips</h2>
+      <p>
+        @if (authService.isAuthenticated()) {
+          Select a trip to inspect available seats and confirm your booking.
+        } @else {
+          Browse available trips freely. Sign in or register when you are ready to book seats.
+        }
+      </p>
+    </div>
+    <a routerLink="/trips" class="btn btn-outline btn-sm">View All Trips</a>
+  </div>
+
+  @if (isLoading()) {
+    <div class="loading-state card">
+      <div class="spinner"></div>
+      <span>Loading upcoming trips...</span>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="alert alert-error">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="btn btn-outline btn-sm" (click)="loadUpcomingTrips()">Retry</button>
+    </div>
+  } @else if (trips().length === 0) {
+    <div class="card empty-state">
+      <h3>No upcoming trips scheduled yet</h3>
+      <p>Check back soon or ask an administrator to schedule a new bus trip.</p>
+      @if (authService.isAdmin()) {
+        <a routerLink="/admin/trips" class="btn btn-primary">Schedule a Trip</a>
+      } @else {
+        <a routerLink="/trips" class="btn btn-soft">Open Trip Search</a>
+      }
+    </div>
+  } @else {
+    <div class="trip-list">
+      @for (trip of trips(); track trip.tripId) {
+        <article class="trip-card">
+          <div class="trip-operator">
+            <span class="trip-operator-name">{{ trip.operatorName }}</span>
+            <div class="trip-operator-meta">
+              <span class="badge badge-primary">{{ trip.busType }}</span>
+              <span>{{ trip.registrationNumber }}</span>
+            </div>
+          </div>
+
+          <div class="trip-route">
+            <div class="trip-stop">
+              <span class="trip-time tabular">{{ trip.departureTime | date: 'HH:mm' }}</span>
+              <span class="trip-city">{{ trip.source }}</span>
+              <span class="trip-date">{{ trip.departureTime | date: 'MMM d, y' }}</span>
+            </div>
+
+            <div class="trip-line">
+              <span class="trip-duration">{{ getDuration(trip.departureTime, trip.arrivalTime) }}</span>
+              <span class="trip-line-bar"></span>
+            </div>
+
+            <div class="trip-stop end">
+              <span class="trip-time tabular">{{ trip.arrivalTime | date: 'HH:mm' }}</span>
+              <span class="trip-city">{{ trip.destination }}</span>
+              <span class="trip-date">{{ trip.arrivalTime | date: 'MMM d, y' }}</span>
+            </div>
+          </div>
+
+          <div class="trip-cta">
+            <span class="trip-fare tabular">{{ trip.fare | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
+            <span
+              class="badge"
+              [class.badge-success]="trip.availableSeats > 5"
+              [class.badge-warning]="trip.availableSeats > 0 && trip.availableSeats <= 5"
+              [class.badge-danger]="trip.availableSeats === 0"
+            >
+              {{ trip.availableSeats === 0 ? 'Sold out' : trip.availableSeats + ' seats left' }}
+            </span>
+            <a
+              [routerLink]="['/trips', trip.tripId, 'book']"
+              class="btn btn-primary btn-sm"
+            >
+              {{ authService.isAuthenticated() ? 'Select Seats' : 'Login to Book' }}
+            </a>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>
+
+<section class="container features-section">
+  <div class="features-grid">
+    <div class="card card-body feature-card">
+      <div class="feature-icon">1</div>
+      <h3>Verified Fleet &amp; Routes</h3>
+      <p>Every bus and trip schedule is managed centrally with accurate capacity and departure times.</p>
+    </div>
+    <div class="card card-body feature-card">
+      <div class="feature-icon">2</div>
+      <h3>Interactive Seat Selection</h3>
+      <p>Choose your exact seats in real time with transactional booking protection against double-booking.</p>
+    </div>
+    <div class="card card-body feature-card">
+      <div class="feature-icon">3</div>
+      <h3>Easy Booking Management</h3>
+      <p>Review confirmed reservations anytime and cancel upcoming trips with instant seat release.</p>
+    </div>
+  </div>
+</section>

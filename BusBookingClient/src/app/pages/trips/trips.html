@@ -1,0 +1,159 @@
+<section class="container section-pad">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Available Trips</h1>
+      <p class="page-subtitle">
+        Search by route and travel date, or browse all scheduled departures.
+      </p>
+    </div>
+    @if (!authService.isAuthenticated()) {
+      <a routerLink="/login" [queryParams]="{ returnUrl: '/trips' }" class="btn btn-soft btn-sm">
+        Sign in to book seats
+      </a>
+    }
+  </div>
+
+  <form class="card card-body search-bar" [formGroup]="searchForm" (ngSubmit)="onSearch()" novalidate>
+    <div class="search-grid">
+      <div class="form-group">
+        <label class="form-label" for="trips-source">From</label>
+        <input
+          id="trips-source"
+          type="text"
+          class="form-control"
+          formControlName="source"
+          placeholder="Source city"
+          [class.is-invalid]="searchForm.controls.source.touched && searchForm.controls.source.invalid"
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="trips-destination">To</label>
+        <input
+          id="trips-destination"
+          type="text"
+          class="form-control"
+          formControlName="destination"
+          placeholder="Destination city"
+          [class.is-invalid]="searchForm.controls.destination.touched && searchForm.controls.destination.invalid"
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="trips-date">Travel Date</label>
+        <input
+          id="trips-date"
+          type="date"
+          class="form-control"
+          formControlName="travelDate"
+          [min]="minDate"
+          [class.is-invalid]="searchForm.controls.travelDate.touched && searchForm.controls.travelDate.invalid"
+        />
+      </div>
+
+      <div class="search-actions">
+        <button type="submit" class="btn btn-primary">Search</button>
+        <button type="button" class="btn btn-outline" (click)="showAllUpcoming()">Show All</button>
+      </div>
+    </div>
+  </form>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error results-alert">
+      <span>{{ errorMessage() }}</span>
+    </div>
+  }
+
+  @if (isLoading()) {
+    <div class="loading-state card">
+      <div class="spinner"></div>
+      <span>Finding trips...</span>
+    </div>
+  } @else if (trips().length === 0) {
+    <div class="card empty-state">
+      <h3>{{ isFiltered() ? 'No matching trips found' : 'No upcoming trips available' }}</h3>
+      <p>
+        {{
+          isFiltered()
+            ? 'Try another date or clear the search filter to view all upcoming departures.'
+            : 'No scheduled trips are currently open for booking.'
+        }}
+      </p>
+      @if (isFiltered()) {
+        <button type="button" class="btn btn-primary" (click)="showAllUpcoming()">
+          View All Upcoming Trips
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="results-meta">
+      <span>Showing <strong>{{ trips().length }}</strong> {{ trips().length === 1 ? 'trip' : 'trips' }}</span>
+      @if (isFiltered()) {
+        <span class="badge badge-primary">Filtered search</span>
+      }
+    </div>
+
+    <div class="trip-list">
+      @for (trip of trips(); track trip.tripId) {
+        <article class="trip-card">
+          <div class="trip-operator">
+            <span class="trip-operator-name">{{ trip.operatorName }}</span>
+            <div class="trip-operator-meta">
+              <span class="badge badge-primary">{{ trip.busType }}</span>
+              <span>{{ trip.registrationNumber }}</span>
+            </div>
+          </div>
+
+          <div class="trip-route">
+            <div class="trip-stop">
+              <span class="trip-time tabular">{{ trip.departureTime | date: 'HH:mm' }}</span>
+              <span class="trip-city">{{ trip.source }}</span>
+              <span class="trip-date">{{ trip.departureTime | date: 'EEE, MMM d, y' }}</span>
+            </div>
+
+            <div class="trip-line">
+              <span class="trip-duration">{{ getDuration(trip.departureTime, trip.arrivalTime) }}</span>
+              <span class="trip-line-bar"></span>
+            </div>
+
+            <div class="trip-stop end">
+              <span class="trip-time tabular">{{ trip.arrivalTime | date: 'HH:mm' }}</span>
+              <span class="trip-city">{{ trip.destination }}</span>
+              <span class="trip-date">{{ trip.arrivalTime | date: 'EEE, MMM d, y' }}</span>
+            </div>
+          </div>
+
+          <div class="trip-cta">
+            <span class="trip-fare tabular">{{ trip.fare | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
+            <span
+              class="badge"
+              [class.badge-success]="trip.availableSeats > 5"
+              [class.badge-warning]="trip.availableSeats > 0 && trip.availableSeats <= 5"
+              [class.badge-danger]="trip.availableSeats === 0"
+            >
+              {{ trip.availableSeats === 0 ? 'Sold out' : trip.availableSeats + ' seats available' }}
+            </span>
+            <div class="cta-row">
+              @if (authService.isAdmin()) {
+                <a routerLink="/admin/trips" class="btn btn-outline btn-sm">Manage</a>
+              }
+              <a
+                [routerLink]="['/trips', trip.tripId, 'book']"
+                class="btn btn-primary btn-sm"
+                [class.disabled-link]="trip.availableSeats === 0"
+              >
+                @if (trip.availableSeats === 0) {
+                  Full
+                } @else if (authService.isAuthenticated()) {
+                  Select Seats
+                } @else {
+                  Login to Book
+                }
+              </a>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

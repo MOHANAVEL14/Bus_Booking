@@ -26,6 +26,9 @@ namespace BusBookingAPI
 
             builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
             builder.Services.AddScoped<IAuthService, AuthService>();
+            builder.Services.AddScoped<IBusService, BusService>();
+            builder.Services.AddScoped<ITripService, TripService>();
+            builder.Services.AddScoped<IBookingService, BookingService>();
 
             // Configure JWT authentication.
             var jwtKey = builder.Configuration["Jwt:Key"];
@@ -97,6 +100,16 @@ namespace BusBookingAPI
 
             builder.Services.AddAuthorization();
 
+            builder.Services.AddCors(options =>
+            {
+                options.AddPolicy("AllowAngularClient", policy =>
+                {
+                    policy.WithOrigins("http://localhost:4200")
+                        .AllowAnyHeader()
+                        .AllowAnyMethod();
+                });
+            });
+
             builder.Services.AddControllers();
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
@@ -134,6 +147,7 @@ namespace BusBookingAPI
                 app.UseSwaggerUI();
             }
 
+            app.UseCors("AllowAngularClient");
             app.UseAuthentication();
             app.UseAuthorization();
 

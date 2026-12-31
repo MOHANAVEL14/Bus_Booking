@@ -1,0 +1,83 @@
+<section class="auth-page">
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1>Create your account</h1>
+      <p>Register as a customer to select seats and manage your bus bookings.</p>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="alert alert-error">
+        <span>{{ errorMessage() }}</span>
+      </div>
+    }
+
+    <form class="auth-form" [formGroup]="registerForm" (ngSubmit)="onSubmit()" novalidate>
+      <div class="form-group">
+        <label class="form-label" for="register-name">Full Name</label>
+        <input
+          id="register-name"
+          type="text"
+          class="form-control"
+          formControlName="name"
+          autocomplete="name"
+          placeholder="Enter your full name"
+          [class.is-invalid]="registerForm.controls.name.touched && registerForm.controls.name.invalid"
+        />
+        @if (registerForm.controls.name.touched && registerForm.controls.name.hasError('required')) {
+          <span class="field-error">Name is required.</span>
+        } @else if (registerForm.controls.name.touched && registerForm.controls.name.hasError('minlength')) {
+          <span class="field-error">Name must be at least 2 characters.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="register-email">Email Address</label>
+        <input
+          id="register-email"
+          type="email"
+          class="form-control"
+          formControlName="email"
+          autocomplete="email"
+          placeholder="you@example.com"
+          [class.is-invalid]="registerForm.controls.email.touched && registerForm.controls.email.invalid"
+        />
+        @if (registerForm.controls.email.touched && registerForm.controls.email.hasError('required')) {
+          <span class="field-error">Email is required.</span>
+        } @else if (registerForm.controls.email.touched && registerForm.controls.email.hasError('email')) {
+          <span class="field-error">Please provide a valid email address.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="register-password">Password</label>
+        <input
+          id="register-password"
+          type="password"
+          class="form-control"
+          formControlName="password"
+          autocomplete="new-password"
+          placeholder="Create a strong password"
+          [class.is-invalid]="registerForm.controls.password.touched && registerForm.controls.password.invalid"
+        />
+
+        <ul class="password-rules" aria-label="Password requirements">
+          <li [class.met]="hasMinLength">At least 8 characters</li>
+          <li [class.met]="hasUpper">One uppercase letter</li>
+          <li [class.met]="hasLower">One lowercase letter</li>
+          <li [class.met]="hasDigit">One number</li>
+        </ul>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-block" [disabled]="isSubmitting()">
+        {{ isSubmitting() ? 'Creating account...' : 'Register' }}
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      Already have an account?
+      <a routerLink="/login" [queryParams]="returnUrl() ? { returnUrl: returnUrl() } : null">
+        Login
+      </a>
+    </div>
+  </div>
+</section>

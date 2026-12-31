@@ -1,0 +1,191 @@
+<section class="container section-pad">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Manage Buses</h1>
+      <p class="page-subtitle">Add, update, and deactivate active buses in the fleet.</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="openAddModal()">+ Add Bus</button>
+  </div>
+
+  @if (successMessage()) {
+    <div class="alert alert-success page-alert">
+      <span>{{ successMessage() }}</span>
+      <button type="button" class="dismiss-btn" (click)="successMessage.set(null)">&times;</button>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert alert-error page-alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="btn btn-outline btn-sm" (click)="loadBuses()">Retry</button>
+    </div>
+  }
+
+  <div class="toolbar">
+    <input
+      type="text"
+      class="form-control search-input"
+      [ngModel]="searchTerm()"
+      (ngModelChange)="searchTerm.set($event)"
+      placeholder="Filter by registration, operator, or bus type..."
+    />
+    <span class="toolbar-count">{{ filteredBuses().length }} active buses</span>
+  </div>
+
+  @if (isLoading()) {
+    <div class="loading-state card">
+      <div class="spinner"></div>
+      <span>Loading buses...</span>
+    </div>
+  } @else if (filteredBuses().length === 0) {
+    <div class="card empty-state">
+      <h3>No buses found</h3>
+      <p>Add a bus to start scheduling trips for your customers.</p>
+      <button type="button" class="btn btn-primary" (click)="openAddModal()">Add First Bus</button>
+    </div>
+  } @else {
+    <div class="card table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Registration</th>
+            <th>Operator</th>
+            <th>Bus Type</th>
+            <th>Seat Capacity</th>
+            <th>Status</th>
+            <th class="actions-col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (bus of filteredBuses(); track bus.id) {
+            <tr>
+              <td><strong class="mono">{{ bus.registrationNumber }}</strong></td>
+              <td>{{ bus.operatorName }}</td>
+              <td><span class="badge badge-primary">{{ bus.busType }}</span></td>
+              <td class="tabular">{{ bus.seatCapacity }} seats</td>
+              <td>
+                <span class="badge" [class.badge-success]="bus.isActive" [class.badge-neutral]="!bus.isActive">
+                  {{ bus.isActive ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+              <td class="actions-col">
+                <div class="row-actions">
+                  <button type="button" class="btn btn-outline btn-sm" (click)="openEditModal(bus)">
+                    Edit
+                  </button>
+                  <button type="button" class="btn btn-danger-outline btn-sm" (click)="openDeactivateModal(bus)">
+                    Deactivate
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+@if (showFormModal()) {
+  <div class="modal-backdrop" (click)="closeFormModal()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ editingBus() ? 'Edit Bus' : 'Add New Bus' }}</h2>
+        <button type="button" class="dismiss-btn" (click)="closeFormModal()">&times;</button>
+      </div>
+
+      <form [formGroup]="busForm" (ngSubmit)="saveBus()" novalidate>
+        <div class="modal-body">
+          @if (formError()) {
+            <div class="alert alert-error">{{ formError() }}</div>
+          }
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="bus-reg">Registration Number</label>
+              <input
+                id="bus-reg"
+                type="text"
+                class="form-control"
+                formControlName="registrationNumber"
+                placeholder="TN01AB1234"
+                [class.is-invalid]="busForm.controls.registrationNumber.touched && busForm.controls.registrationNumber.invalid"
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="bus-capacity">Seat Capacity</label>
+              <input
+                id="bus-capacity"
+                type="number"
+                class="form-control"
+                formControlName="seatCapacity"
+                min="1"
+                max="200"
+                [class.is-invalid]="busForm.controls.seatCapacity.touched && busForm.controls.seatCapacity.invalid"
+              />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="bus-operator">Operator Name</label>
+            <input
+              id="bus-operator"
+              type="text"
+              class="form-control"
+              formControlName="operatorName"
+              placeholder="e.g., SwiftBus Express"
+              [class.is-invalid]="busForm.controls.operatorName.touched && busForm.controls.operatorName.invalid"
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="bus-type">Bus Type</label>
+            <input
+              id="bus-type"
+              type="text"
+              class="form-control"
+              formControlName="busType"
+              placeholder="AC Sleeper / Volvo Seater"
+              [class.is-invalid]="busForm.controls.busType.touched && busForm.controls.busType.invalid"
+            />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" [disabled]="isSaving()" (click)="closeFormModal()">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+            {{ isSaving() ? 'Saving...' : editingBus() ? 'Update Bus' : 'Create Bus' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (deactivateTarget(); as target) {
+  <div class="modal-backdrop" (click)="closeDeactivateModal()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Deactivate Bus</h2>
+        <button type="button" class="dismiss-btn" (click)="closeDeactivateModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-text">
+          Deactivate <strong>{{ target.operatorName }} ({{ target.registrationNumber }})</strong>?
+          It will no longer appear in active bus listings or new trip schedules.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" [disabled]="isDeactivating()" (click)="closeDeactivateModal()">
+          Cancel
+        </button>
+        <button type="button" class="btn btn-danger" [disabled]="isDeactivating()" (click)="confirmDeactivate()">
+          {{ isDeactivating() ? 'Deactivating...' : 'Deactivate' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

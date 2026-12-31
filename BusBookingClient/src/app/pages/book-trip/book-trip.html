@@ -1,0 +1,202 @@
+<section class="container section-pad">
+  <div class="back-row">
+    <a routerLink="/trips" class="back-link">&larr; Back to Trips</a>
+  </div>
+
+  @if (isLoading()) {
+    <div class="loading-state card">
+      <div class="spinner"></div>
+      <span>Loading trip and seat layout...</span>
+    </div>
+  } @else if (confirmedBooking(); as booking) {
+    <div class="card card-body confirmation-card">
+      <div class="confirm-badge">✓</div>
+      <h1>Booking Confirmed!</h1>
+      <p>Your seats have been reserved. Keep your booking reference handy for boarding.</p>
+
+      <div class="confirm-details">
+        <div class="confirm-row">
+          <span>Reference</span>
+          <strong class="mono">{{ booking.bookingReference }}</strong>
+        </div>
+        <div class="confirm-row">
+          <span>Route</span>
+          <strong>{{ booking.trip.source }} &rarr; {{ booking.trip.destination }}</strong>
+        </div>
+        <div class="confirm-row">
+          <span>Departure</span>
+          <strong>{{ booking.trip.departureTime | date: 'EEE, MMM d, y · HH:mm' }}</strong>
+        </div>
+        <div class="confirm-row">
+          <span>Bus</span>
+          <strong>{{ booking.trip.bus.operatorName }} ({{ booking.trip.bus.registrationNumber }})</strong>
+        </div>
+        <div class="confirm-row">
+          <span>Seats</span>
+          <strong>{{ booking.seatNumbers.join(', ') }}</strong>
+        </div>
+        <div class="confirm-row total">
+          <span>Total Paid</span>
+          <strong class="tabular">{{ booking.totalAmount | currency: 'INR' : 'symbol' : '1.0-2' }}</strong>
+        </div>
+      </div>
+
+      <div class="confirm-actions">
+        <a routerLink="/my-bookings" class="btn btn-primary btn-lg">View My Bookings</a>
+        <a routerLink="/trips" class="btn btn-outline btn-lg">Browse More Trips</a>
+      </div>
+    </div>
+  } @else if (!trip()) {
+    <div class="alert alert-error">
+      <span>{{ errorMessage() || 'Trip not found.' }}</span>
+      <a routerLink="/trips" class="btn btn-outline btn-sm">Back to Trips</a>
+    </div>
+  } @else {
+    @if (trip(); as currentTrip) {
+      <div class="card card-body trip-banner">
+        <div>
+          <div class="banner-meta">
+            <span class="badge badge-primary">{{ currentTrip.bus.busType }}</span>
+            <span class="badge badge-neutral">{{ currentTrip.bus.registrationNumber }}</span>
+            <span
+              class="badge"
+              [class.badge-success]="isBookable()"
+              [class.badge-danger]="!isBookable()"
+            >
+              {{ isBookable() ? currentTrip.status : 'Not Bookable' }}
+            </span>
+          </div>
+          <h1>{{ currentTrip.source }} &rarr; {{ currentTrip.destination }}</h1>
+          <p class="banner-sub">
+            {{ currentTrip.bus.operatorName }} &bull;
+            {{ currentTrip.departureTime | date: 'EEE, MMM d, y · HH:mm' }} &ndash;
+            {{ currentTrip.arrivalTime | date: 'HH:mm' }}
+            ({{ getDuration(currentTrip.departureTime, currentTrip.arrivalTime) }})
+          </p>
+        </div>
+        <div class="banner-fare">
+          <span class="fare-label">Fare per seat</span>
+          <strong class="tabular">{{ currentTrip.fare | currency: 'INR' : 'symbol' : '1.0-2' }}</strong>
+          <span class="seats-left">{{ availableSeatCount() }} of {{ seats().length }} available</span>
+        </div>
+      </div>
+
+      @if (errorMessage()) {
+        <div class="alert alert-error spacing-top">
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
+
+      @if (!isBookable()) {
+        <div class="alert alert-warning spacing-top">
+          <span>This trip is no longer available for new bookings.</span>
+        </div>
+      }
+
+      <div class="booking-layout spacing-top">
+        <div class="card card-body">
+          <div class="seat-header">
+            <h2>Select Your Seats</h2>
+            <div class="seat-legend">
+              <span><i class="legend-box available"></i> Available</span>
+              <span><i class="legend-box selected"></i> Selected</span>
+              <span><i class="legend-box booked"></i> Booked</span>
+            </div>
+          </div>
+
+          <div class="bus-cabin">
+            <div class="driver-row">
+              <span class="driver-tag">Front / Driver</span>
+            </div>
+
+            <div class="seat-grid">
+              @for (row of seatRows(); track $index) {
+                <div class="seat-row">
+                  <div class="seat-pair">
+                    @for (seat of row.left; track seat.id) {
+                      <button
+                        type="button"
+                        class="seat-btn"
+                        [class.booked]="!seat.isAvailable"
+                        [class.selected]="isSelected(seat.id)"
+                        [disabled]="!seat.isAvailable || !isBookable()"
+                        (click)="toggleSeat(seat)"
+                        [attr.aria-label]="'Seat ' + seat.seatNumber + (seat.isAvailable ? ' available' : ' booked')"
+                      >
+                        {{ seat.seatNumber }}
+                      </button>
+                    }
+                  </div>
+                  <div class="aisle" aria-hidden="true"></div>
+                  <div class="seat-pair">
+                    @for (seat of row.right; track seat.id) {
+                      <button
+                        type="button"
+                        class="seat-btn"
+                        [class.booked]="!seat.isAvailable"
+                        [class.selected]="isSelected(seat.id)"
+                        [disabled]="!seat.isAvailable || !isBookable()"
+                        (click)="toggleSeat(seat)"
+                        [attr.aria-label]="'Seat ' + seat.seatNumber + (seat.isAvailable ? ' available' : ' booked')"
+                      >
+                        {{ seat.seatNumber }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <aside class="card card-body summary-card">
+          <h2>Booking Summary</h2>
+
+          <div class="summary-section">
+            <span class="summary-label">Selected Seats ({{ selectedSeats().length }})</span>
+            @if (selectedSeats().length === 0) {
+              <p class="summary-empty">Click on available seats in the layout to select them.</p>
+            } @else {
+              <div class="selected-chips">
+                @for (seat of selectedSeats(); track seat.id) {
+                  <button
+                    type="button"
+                    class="seat-chip"
+                    (click)="toggleSeat(seat)"
+                    title="Remove seat"
+                  >
+                    Seat {{ seat.seatNumber }} &times;
+                  </button>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="summary-divider"></div>
+
+          <div class="summary-line">
+            <span>Fare per seat</span>
+            <span class="tabular">{{ currentTrip.fare | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
+          </div>
+          <div class="summary-line">
+            <span>Seats</span>
+            <span class="tabular">&times; {{ selectedSeats().length }}</span>
+          </div>
+          <div class="summary-line total">
+            <span>Total Amount</span>
+            <strong class="tabular">{{ totalFare() | currency: 'INR' : 'symbol' : '1.0-2' }}</strong>
+          </div>
+
+          <button
+            type="button"
+            class="btn btn-primary btn-lg btn-block"
+            [disabled]="selectedSeats().length === 0 || !isBookable() || isSubmitting()"
+            (click)="confirmBooking()"
+          >
+            {{ isSubmitting() ? 'Confirming...' : 'Confirm Booking' }}
+          </button>
+        </aside>
+      </div>
+    }
+  }
+</section>

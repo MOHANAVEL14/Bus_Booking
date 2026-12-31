@@ -1,0 +1,73 @@
+<section class="auth-page">
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1>Welcome back</h1>
+      <p>Sign in to your SwiftBus account to book seats or manage operations.</p>
+    </div>
+
+    @if (successBanner()) {
+      <div class="alert alert-success">
+        <span>{{ successBanner() }}</span>
+      </div>
+    }
+
+    @if (infoBanner()) {
+      <div class="alert alert-info">
+        <span>{{ infoBanner() }}</span>
+      </div>
+    }
+
+    @if (errorMessage()) {
+      <div class="alert alert-error">
+        <span>{{ errorMessage() }}</span>
+      </div>
+    }
+
+    <form class="auth-form" [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
+      <div class="form-group">
+        <label class="form-label" for="login-email">Email Address</label>
+        <input
+          id="login-email"
+          type="email"
+          class="form-control"
+          formControlName="email"
+          autocomplete="email"
+          placeholder="you@example.com"
+          [class.is-invalid]="loginForm.controls.email.touched && loginForm.controls.email.invalid"
+        />
+        @if (loginForm.controls.email.touched && loginForm.controls.email.hasError('required')) {
+          <span class="field-error">Email is required.</span>
+        } @else if (loginForm.controls.email.touched && loginForm.controls.email.hasError('email')) {
+          <span class="field-error">Enter a valid email address.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="login-password">Password</label>
+        <input
+          id="login-password"
+          type="password"
+          class="form-control"
+          formControlName="password"
+          autocomplete="current-password"
+          placeholder="Enter your password"
+          [class.is-invalid]="loginForm.controls.password.touched && loginForm.controls.password.invalid"
+        />
+        @if (loginForm.controls.password.touched && loginForm.controls.password.hasError('required')) {
+          <span class="field-error">Password is required.</span>
+        }
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-block" [disabled]="isSubmitting()">
+        {{ isSubmitting() ? 'Signing in...' : 'Login' }}
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      New to SwiftBus?
+      <a routerLink="/register" [queryParams]="returnUrl() ? { returnUrl: returnUrl() } : null">
+        Create an account
+      </a>
+    </div>
+  </div>
+</section>

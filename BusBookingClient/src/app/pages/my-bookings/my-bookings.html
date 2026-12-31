@@ -1,0 +1,152 @@
+<section class="container section-pad">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">My Bookings</h1>
+      <p class="page-subtitle">View your confirmed and cancelled bus reservations.</p>
+    </div>
+    <a routerLink="/trips" class="btn btn-primary btn-sm">Book Another Trip</a>
+  </div>
+
+  @if (successMessage()) {
+    <div class="alert alert-success page-alert">
+      <span>{{ successMessage() }}</span>
+      <button type="button" class="dismiss-btn" (click)="successMessage.set(null)">&times;</button>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert alert-error page-alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="btn btn-outline btn-sm" (click)="loadBookings()">Retry</button>
+    </div>
+  }
+
+  @if (isLoading()) {
+    <div class="loading-state card">
+      <div class="spinner"></div>
+      <span>Loading your bookings...</span>
+    </div>
+  } @else if (bookings().length === 0) {
+    <div class="card empty-state">
+      <h3>You have no bookings yet</h3>
+      <p>Browse upcoming trips to choose your seats and confirm your first journey.</p>
+      <a routerLink="/trips" class="btn btn-primary">Explore Trips</a>
+    </div>
+  } @else {
+    <div class="booking-list">
+      @for (booking of bookings(); track booking.id) {
+        <article class="card booking-card">
+          <div class="booking-top">
+            <div>
+              <span class="booking-ref mono">Ref: {{ booking.bookingReference }}</span>
+              <h2>{{ booking.trip.source }} &rarr; {{ booking.trip.destination }}</h2>
+              <p class="booking-meta">
+                {{ booking.trip.bus.operatorName }} &bull; {{ booking.trip.bus.busType }}
+                ({{ booking.trip.bus.registrationNumber }})
+              </p>
+            </div>
+
+            <div class="booking-status-col">
+              <span
+                class="badge"
+                [class.badge-success]="booking.status === 'Confirmed'"
+                [class.badge-danger]="booking.status === 'Cancelled'"
+              >
+                {{ booking.status }}
+              </span>
+              <strong class="booking-amount tabular">
+                {{ booking.totalAmount | currency: 'INR' : 'symbol' : '1.0-2' }}
+              </strong>
+            </div>
+          </div>
+
+          <div class="booking-details-grid">
+            <div>
+              <span class="detail-label">Departure</span>
+              <strong>{{ booking.trip.departureTime | date: 'EEE, MMM d, y · HH:mm' }}</strong>
+            </div>
+            <div>
+              <span class="detail-label">Arrival</span>
+              <strong>{{ booking.trip.arrivalTime | date: 'EEE, MMM d, y · HH:mm' }}</strong>
+            </div>
+            <div>
+              <span class="detail-label">Seats</span>
+              <div class="seat-tags">
+                @for (seat of booking.seatNumbers; track seat) {
+                  <span class="badge badge-primary">{{ seat }}</span>
+                }
+              </div>
+            </div>
+            <div>
+              <span class="detail-label">Booked On</span>
+              <strong>{{ booking.createdAt | date: 'MMM d, y · HH:mm' }}</strong>
+            </div>
+          </div>
+
+          @if (booking.status === 'Cancelled') {
+            <div class="cancelled-note">
+              Cancelled on {{ booking.cancelledAt | date: 'MMM d, y · HH:mm' }}
+              @if (booking.cancellationReason) {
+                &mdash; Reason: {{ booking.cancellationReason }}
+              }
+            </div>
+          }
+
+          @if (canCancel(booking)) {
+            <div class="booking-actions">
+              <button
+                type="button"
+                class="btn btn-danger-outline btn-sm"
+                (click)="openCancelModal(booking)"
+              >
+                Cancel Booking
+              </button>
+            </div>
+          }
+        </article>
+      }
+    </div>
+  }
+</section>
+
+@if (cancelTarget(); as target) {
+  <div class="modal-backdrop" (click)="closeCancelModal()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Cancel Booking</h2>
+        <button type="button" class="dismiss-btn" (click)="closeCancelModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-text">
+          Cancel your booking for <strong>{{ target.trip.source }} &rarr; {{ target.trip.destination }}</strong>
+          (Seats: {{ target.seatNumbers.join(', ') }})?
+        </p>
+
+        @if (cancelError()) {
+          <div class="alert alert-error">{{ cancelError() }}</div>
+        }
+
+        <div class="form-group">
+          <label class="form-label" for="cancel-reason">Reason (optional)</label>
+          <textarea
+            id="cancel-reason"
+            rows="3"
+            class="form-control"
+            maxlength="500"
+            [ngModel]="cancelReason()"
+            (ngModelChange)="cancelReason.set($event)"
+            placeholder="Share a reason for cancelling..."
+          ></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" [disabled]="isCancelling()" (click)="closeCancelModal()">
+          Keep Booking
+        </button>
+        <button type="button" class="btn btn-danger" [disabled]="isCancelling()" (click)="confirmCancel()">
+          {{ isCancelling() ? 'Cancelling...' : 'Confirm Cancellation' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,223 @@
+<section class="container section-pad">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Manage Trips</h1>
+      <p class="page-subtitle">Schedule new departures, update fares, and manage trip statuses.</p>
+    </div>
+    <button
+      type="button"
+      class="btn btn-primary"
+      [disabled]="buses().length === 0"
+      (click)="openAddModal()"
+    >
+      + Schedule Trip
+    </button>
+  </div>
+
+  @if (buses().length === 0 && !isLoading()) {
+    <div class="alert alert-warning page-alert">
+      <span>Add at least one active bus before scheduling a trip.</span>
+      <a routerLink="/admin/buses" class="btn btn-outline btn-sm">Go to Manage Buses</a>
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert alert-success page-alert">
+      <span>{{ successMessage() }}</span>
+      <button type="button" class="dismiss-btn" (click)="successMessage.set(null)">&times;</button>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert alert-error page-alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="btn btn-outline btn-sm" (click)="loadData()">Retry</button>
+    </div>
+  }
+
+  <div class="filter-tabs" role="tablist" aria-label="Filter trips by status">
+    @for (tab of ['All', 'Scheduled', 'Completed', 'Cancelled']; track tab) {
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="statusFilter() === tab"
+        (click)="statusFilter.set($any(tab))"
+      >
+        {{ tab }}
+      </button>
+    }
+  </div>
+
+  @if (isLoading()) {
+    <div class="loading-state card">
+      <div class="spinner"></div>
+      <span>Loading trips...</span>
+    </div>
+  } @else if (filteredTrips().length === 0) {
+    <div class="card empty-state">
+      <h3>No trips in this view</h3>
+      <p>Schedule a new trip or switch status filters to see other departures.</p>
+      @if (buses().length > 0) {
+        <button type="button" class="btn btn-primary" (click)="openAddModal()">Schedule Trip</button>
+      }
+    </div>
+  } @else {
+    <div class="card table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Route</th>
+            <th>Bus</th>
+            <th>Departure</th>
+            <th>Arrival</th>
+            <th>Fare</th>
+            <th>Open Seats</th>
+            <th>Status</th>
+            <th class="actions-col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (trip of filteredTrips(); track trip.tripId) {
+            <tr>
+              <td><strong>{{ trip.source }} &rarr; {{ trip.destination }}</strong></td>
+              <td>
+                <div>{{ trip.operatorName }}</div>
+                <div class="muted mono">{{ trip.registrationNumber }}</div>
+              </td>
+              <td class="tabular">{{ trip.departureTime | date: 'MMM d, y · HH:mm' }}</td>
+              <td class="tabular">{{ trip.arrivalTime | date: 'MMM d, y · HH:mm' }}</td>
+              <td class="tabular">{{ trip.fare | currency: 'INR' : 'symbol' : '1.0-2' }}</td>
+              <td class="tabular">{{ trip.availableSeats }}</td>
+              <td>
+                <span
+                  class="badge"
+                  [class.badge-success]="(trip.status ?? 'Scheduled') === 'Scheduled'"
+                  [class.badge-neutral]="trip.status === 'Completed'"
+                  [class.badge-danger]="trip.status === 'Cancelled'"
+                >
+                  {{ trip.status ?? 'Scheduled' }}
+                </span>
+              </td>
+              <td class="actions-col">
+                <button type="button" class="btn btn-outline btn-sm" (click)="openEditModal(trip)">
+                  Edit
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+@if (showFormModal()) {
+  <div class="modal-backdrop" (click)="closeFormModal()">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ editingTrip() ? 'Edit Trip' : 'Schedule New Trip' }}</h2>
+        <button type="button" class="dismiss-btn" (click)="closeFormModal()">&times;</button>
+      </div>
+
+      <form [formGroup]="tripForm" (ngSubmit)="saveTrip()" novalidate>
+        <div class="modal-body">
+          @if (formError()) {
+            <div class="alert alert-error">{{ formError() }}</div>
+          }
+
+          <div class="form-group">
+            <label class="form-label" for="trip-bus">Bus</label>
+            <select id="trip-bus" class="form-control" formControlName="busId">
+              @for (bus of buses(); track bus.id) {
+                <option [value]="bus.id">
+                  {{ bus.operatorName }} — {{ bus.registrationNumber }} ({{ bus.seatCapacity }} seats)
+                </option>
+              }
+            </select>
+            @if (editingTrip()) {
+              <span class="field-hint">The assigned bus cannot be changed after seats are generated.</span>
+            }
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="trip-source">Source</label>
+              <input
+                id="trip-source"
+                type="text"
+                class="form-control"
+                formControlName="source"
+                placeholder="e.g., Chennai"
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="trip-destination">Destination</label>
+              <input
+                id="trip-destination"
+                type="text"
+                class="form-control"
+                formControlName="destination"
+                placeholder="e.g., Bengaluru"
+              />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="trip-departure">Departure Time</label>
+              <input
+                id="trip-departure"
+                type="datetime-local"
+                class="form-control"
+                formControlName="departureTime"
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="trip-arrival">Arrival Time</label>
+              <input
+                id="trip-arrival"
+                type="datetime-local"
+                class="form-control"
+                formControlName="arrivalTime"
+              />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="trip-fare">Fare (INR)</label>
+              <input
+                id="trip-fare"
+                type="number"
+                step="0.01"
+                min="0.01"
+                class="form-control"
+                formControlName="fare"
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="trip-status">Status</label>
+              <select id="trip-status" class="form-control" formControlName="status">
+                <option value="Scheduled">Scheduled</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" [disabled]="isSaving()" (click)="closeFormModal()">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+            {{ isSaving() ? 'Saving...' : editingTrip() ? 'Update Trip' : 'Create Trip' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

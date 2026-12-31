@@ -1,0 +1,30 @@
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.password-rules {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem 0.75rem;
+  font-size: 0.77rem;
+  color: var(--ink-muted);
+}
+
+.password-rules li::before {
+  content: '○ ';
+  font-weight: 700;
+}
+
+.password-rules li.met {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.password-rules li.met::before {
+  content: '✓ ';
+}

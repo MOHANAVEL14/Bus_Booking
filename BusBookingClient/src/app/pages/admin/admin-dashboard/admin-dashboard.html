@@ -1,0 +1,110 @@
+<section class="container section-pad">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Admin Dashboard</h1>
+      <p class="page-subtitle">
+        Welcome back, {{ authService.currentUser()?.name }}. Manage fleet buses and trip schedules.
+      </p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/admin/buses" class="btn btn-outline btn-sm">Manage Buses</a>
+      <a routerLink="/admin/trips" class="btn btn-primary btn-sm">Manage Trips</a>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error page-alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="btn btn-outline btn-sm" (click)="loadOverview()">Retry</button>
+    </div>
+  }
+
+  @if (isLoading()) {
+    <div class="loading-state card">
+      <div class="spinner"></div>
+      <span>Loading operations overview...</span>
+    </div>
+  } @else {
+    <div class="stats-grid">
+      <div class="card card-body stat-card">
+        <span class="stat-label">Active Buses</span>
+        <strong class="stat-value tabular">{{ buses().length }}</strong>
+      </div>
+      <div class="card card-body stat-card">
+        <span class="stat-label">Fleet Capacity</span>
+        <strong class="stat-value tabular">{{ totalSeatCapacity() }} seats</strong>
+      </div>
+      <div class="card card-body stat-card">
+        <span class="stat-label">Scheduled Trips</span>
+        <strong class="stat-value tabular">{{ scheduledTripsCount() }}</strong>
+      </div>
+      <div class="card card-body stat-card">
+        <span class="stat-label">Open Upcoming Seats</span>
+        <strong class="stat-value tabular">{{ openSeatsUpcoming() }}</strong>
+      </div>
+    </div>
+
+    <div class="quick-grid">
+      <a routerLink="/admin/buses" class="card card-body quick-card">
+        <h2>Bus Fleet Management</h2>
+        <p>Add new buses, edit operator details and types, or deactivate retired vehicles.</p>
+        <span class="quick-link">Open Manage Buses &rarr;</span>
+      </a>
+      <a routerLink="/admin/trips" class="card card-body quick-card">
+        <h2>Trip Scheduling</h2>
+        <p>Create new routes with departure schedules and fares, or update trip statuses.</p>
+        <span class="quick-link">Open Manage Trips &rarr;</span>
+      </a>
+    </div>
+
+    <div class="card table-card">
+      <div class="table-head">
+        <h2>Recent &amp; Upcoming Trips</h2>
+        <a routerLink="/admin/trips" class="btn btn-soft btn-sm">View All</a>
+      </div>
+
+      @if (recentTrips().length === 0) {
+        <div class="empty-state">
+          <h3>No trips scheduled yet</h3>
+          <p>Start by adding a bus and creating your first trip schedule.</p>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Route</th>
+                <th>Bus</th>
+                <th>Departure</th>
+                <th>Fare</th>
+                <th>Seats Left</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (trip of recentTrips(); track trip.tripId) {
+                <tr>
+                  <td><strong>{{ trip.source }} &rarr; {{ trip.destination }}</strong></td>
+                  <td>{{ trip.operatorName }} <span class="muted">({{ trip.registrationNumber }})</span></td>
+                  <td class="tabular">{{ trip.departureTime | date: 'MMM d, y · HH:mm' }}</td>
+                  <td class="tabular">{{ trip.fare | currency: 'INR' : 'symbol' : '1.0-2' }}</td>
+                  <td class="tabular">{{ trip.availableSeats }}</td>
+                  <td>
+                    <span
+                      class="badge"
+                      [class.badge-success]="(trip.status ?? 'Scheduled') === 'Scheduled'"
+                      [class.badge-neutral]="trip.status === 'Completed'"
+                      [class.badge-danger]="trip.status === 'Cancelled'"
+                    >
+                      {{ trip.status ?? 'Scheduled' }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+</section>

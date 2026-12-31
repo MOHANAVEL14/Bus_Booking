@@ -1,12 +1,14 @@
+import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { App } from './app';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-    })
-      .compileComponents();
+      providers: [provideRouter([]), provideHttpClient()],
+    }).compileComponents();
   });
 
   it('should create the app', () => {
@@ -15,10 +17,13 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render title', async () => {
+  it('should render brand and login/register options for anonymous users', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, BusBookingClient');
+    expect(compiled.querySelector('.brand-text')?.textContent).toContain('SwiftBus');
+    const navText = compiled.querySelector('.navbar-right')?.textContent ?? '';
+    expect(navText).toContain('Login');
+    expect(navText).toContain('Register');
   });
 });

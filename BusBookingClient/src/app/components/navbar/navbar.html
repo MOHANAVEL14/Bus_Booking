@@ -1,0 +1,67 @@
+<header class="navbar">
+  <div class="container navbar-inner">
+    <div class="navbar-left">
+      <a routerLink="/" class="brand" aria-label="SwiftBus Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 6v6"></path>
+            <path d="M15 6v6"></path>
+            <path d="M2 12h19.6"></path>
+            <path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"></path>
+            <circle cx="7" cy="18" r="2"></circle>
+            <path d="M9 18h5"></path>
+            <circle cx="16" cy="18" r="2"></circle>
+          </svg>
+        </span>
+        <span class="brand-text">SwiftBus</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a
+          routerLink="/"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          class="nav-link"
+        >
+          Home
+        </a>
+        <a routerLink="/trips" routerLinkActive="active" class="nav-link">Trips</a>
+
+        @if (authService.isCustomer()) {
+          <a routerLink="/my-bookings" routerLinkActive="active" class="nav-link">My Bookings</a>
+        }
+
+        @if (authService.isAdmin()) {
+          <a
+            routerLink="/admin"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            class="nav-link"
+          >
+            Dashboard
+          </a>
+          <a routerLink="/admin/buses" routerLinkActive="active" class="nav-link">Manage Buses</a>
+          <a routerLink="/admin/trips" routerLinkActive="active" class="nav-link">Manage Trips</a>
+        }
+      </nav>
+    </div>
+
+    <div class="navbar-right">
+      @if (authService.isAuthenticated()) {
+        <div class="user-chip">
+          <span class="avatar" aria-hidden="true">{{ userInitial }}</span>
+          <div class="user-meta">
+            <span class="user-name">{{ authService.currentUser()?.name }}</span>
+            <span class="user-role" [class.admin]="authService.isAdmin()">
+              {{ authService.isAdmin() ? 'Admin' : 'Customer' }}
+            </span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" (click)="logout()">Logout</button>
+      } @else {
+        <a routerLink="/login" class="btn btn-outline btn-sm">Login</a>
+        <a routerLink="/register" class="btn btn-primary btn-sm">Register</a>
+      }
+    </div>
+  </div>
+</header>
